@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookWorm Haven | Browse Books</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <custom-navbar></custom-navbar>
+    
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Browse Our Collection</h1>
+            <p class="text-gray-600">Discover your next favorite book</p>
+        </div>
+        
+        <div class="mb-6">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i data-feather="search" class="text-gray-400"></i>
+                </div>
+                <input type="text" id="search" placeholder="Search by title, author, or genre..." 
+                    class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Book cards will be dynamically inserted here by JavaScript -->
+        </div>
+        
+        <div class="mt-8 flex justify-center">
+            <button id="loadMore" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-md">
+                Load More Books
+            </button>
+        </div>
+    </main>
+
+    <custom-footer></custom-footer>
+    <script src="components/navbar.js"></script>
+    <script src="components/hamburger-menu.js"></script>
+<script src="components/footer.js"></script>
+    <script src="script.js"></script>
+    <script src="books-api.js"></script>
+    <script>
+        feather.replace();
+        
+        // This will hold the master list of all books fetched from the server.
+        let allBooks = [];
+    
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await fetch('http://127.0.0.1:5000/books');
+                // Store the fetched books in our master list.
+                allBooks = await response.json();
+                // Render all books initially.
+                renderBooks(allBooks);
+            } catch (error) {
+                console.error('Failed to fetch books:', error);
+            }
+        });
+    
+        // --- NEW: Add an event listener to the search bar ---
+        const searchInput = document.getElementById('search');
+        searchInput.addEventListener('keyup', () => {
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            // Filter the master list based on the search term.
+            const filteredBooks = allBooks.filter(book => {
+                return book.title.toLowerCase().includes(searchTerm) ||
+                       book.author.toLowerCase().includes(searchTerm) ||
+                       book.genre.toLowerCase().includes(searchTerm);
+            });
+            
+            // Re-render the page with only the filtered books.
+            renderBooks(filteredBooks);
+        });
+        
+        function renderBooks(books) {
+            const container = document.querySelector('.grid');
+            container.innerHTML = ''; // Clear the grid before rendering.
+    
+            books.forEach(book => {
+                const card = document.createElement('div');
+                card.className = 'book-card bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg';
+                card.innerHTML = `
+                    <div class="h-48 bg-gray-200 flex items-center justify-center">
+                        <i data-feather="book" class="w-16 h-16 text-gray-400"></i>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-gray-800 mb-1">${book.title}</h3>
+                        <p class="text-gray-600 text-sm mb-2">by ${book.author}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded">${book.genre}</span>
+                            <button class="reserve-btn text-indigo-600 hover:text-indigo-800 text-sm font-medium" data-book-id="${book.id}">
+                                Reserve
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            feather.replace();
+            
+            document.querySelectorAll('.reserve-btn').forEach(button => {
+                button.addEventListener('click', handleReserveClick);
+            });
+        }
+    
+        async function handleReserveClick(event) {
+            const bookId = event.target.dataset.bookId;
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/my-books/reserve/${bookId}`, { method: 'POST' });
+                const result = await response.json();
+                alert(result.message);
+            } catch (error) {
+                alert('An error occurred.');
+            }
+        }
+    </script>
+</body>
+</html>
