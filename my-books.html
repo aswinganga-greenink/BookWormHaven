@@ -128,7 +128,7 @@
             const newStatus = event.target.dataset.action;
             
             try {
-                await fetch(`http://127.0.0.1:5000/my-books/update/${bookId}`, {
+                await fetch(`https://web-production-db571.up.railway.app/my-books/update/${bookId}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ status: newStatus })
